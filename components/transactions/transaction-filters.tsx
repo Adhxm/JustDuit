@@ -1,5 +1,5 @@
-
 "use client";
+
 import { Input } from "@/components/ui/input";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -11,8 +11,10 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { StylishSelect } from "@/components/ui/stylish-select";
 
 const TYPE_FILTERS = [
   { value: "all", label: "Semua" },
@@ -148,7 +150,11 @@ function CalendarMonth({
   );
 }
 
-export function TransactionFilters() {
+interface TransactionFiltersProps {
+  accounts?: { id: string; name: string }[];
+}
+
+export function TransactionFilters({ accounts = [] }: TransactionFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -158,6 +164,10 @@ export function TransactionFilters() {
   const currentMonth = searchParams.get("month") || "";
   const currentStart = searchParams.get("startDate") || "";
   const currentEnd = searchParams.get("endDate") || "";
+  const currentAccount = searchParams.get("account") || "";
+
+  // Untuk keperluan UI StylishSelect, gunakan "all" sebagai representasi "tanpa filter"
+  const selectAccountValue = currentAccount === "" ? "all" : currentAccount;
 
   const [searchInput, setSearchInput] = useState(currentSearch);
   const [showCalendar, setShowCalendar] = useState(false);
@@ -199,8 +209,6 @@ export function TransactionFilters() {
   }
 
   function selectDate(value: string) {
-    // Mulai rentang baru jika belum ada tanggal awal
-    // atau rentang sebelumnya sudah lengkap.
     if (!draftStart || (draftStart && draftEnd)) {
       setDraftStart(value);
       setDraftEnd("");
@@ -208,7 +216,6 @@ export function TransactionFilters() {
       return;
     }
 
-    // Tanggal kedua boleh sebelum atau sesudah tanggal pertama.
     if (value < draftStart) {
       setDraftEnd(draftStart);
       setDraftStart(value);
@@ -268,7 +275,7 @@ export function TransactionFilters() {
 
   const hasDateFilter = Boolean(currentStart || currentEnd || currentMonth);
   const hasFilters = Boolean(
-    currentType !== "all" || currentSearch || hasDateFilter
+    currentType !== "all" || currentSearch || hasDateFilter || currentAccount
   );
 
   const dateLabel = currentStart && currentEnd
@@ -286,7 +293,7 @@ export function TransactionFilters() {
 
   return (
     <div className="space-y-4">
-      {/* Label filter dipertahankan */}
+      {/* Baris 1: Label filter tipe */}
       <div className="flex flex-wrap gap-2">
         {TYPE_FILTERS.map((filter) => (
           <button
@@ -306,20 +313,18 @@ export function TransactionFilters() {
         ))}
       </div>
 
-      {/* Search dan periode */}
-      <div className="flex flex-col gap-3 sm:flex-row">
+      {/* Baris 2: Search + Filter Kanan */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-stretch">
+        {/* Search */}
         <form onSubmit={handleSearch} className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-
           <Input
             type="search"
-            placeholder="Cari transaksi, catatan..."
+            placeholder="Cari catatan transaksi..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="h-11 rounded-xl border-slate-200 bg-white pl-10 pr-10 shadow-sm placeholder:text-slate-400 focus-visible:ring-emerald-500"
-            aria-label="Cari transaksi"
+            className="h-full min-h-[58px] rounded-2xl border-slate-200 bg-white pl-10 pr-10 shadow-sm placeholder:text-slate-400 focus-visible:ring-emerald-500"
           />
-
           {searchInput && (
             <button
               type="button"
@@ -327,7 +332,6 @@ export function TransactionFilters() {
                 setSearchInput("");
                 updateParams({ q: "" });
               }}
-              aria-label="Hapus pencarian"
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100"
             >
               <X className="h-4 w-4" />
@@ -335,44 +339,67 @@ export function TransactionFilters() {
           )}
         </form>
 
-        <button
-          type="button"
-          onClick={() => setShowCalendar((open) => !open)}
-          aria-expanded={showCalendar}
-          className={cn(
-            "flex h-11 w-full items-center gap-3 rounded-xl border bg-white px-3.5 text-left shadow-sm sm:w-auto sm:min-w-[245px]",
-            showCalendar
-              ? "border-emerald-500 ring-2 ring-emerald-500/10"
-              : "border-slate-200 hover:border-slate-300"
+        {/* Grup Filter Kanan */}
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap lg:shrink-0">
+          {/* Filter Akun */}
+          {accounts.length > 0 && (
+            <div className="w-full sm:w-[220px] lg:w-[220px]">
+              <StylishSelect
+                value={selectAccountValue}
+                onChange={(val) => updateParams({ account: val === "all" ? "" : val })}
+                placeholder="Semua Akun"
+                searchPlaceholder="Cari akun..."
+                emptyMessage="Akun tidak ditemukan"
+                icon={<Wallet className="h-5 w-5" />}
+                options={[
+                  { value: "all", label: "Semua Akun", description: "Tampilkan dari semua sumber" },
+                  ...accounts.map((acc) => ({
+                    value: acc.id,
+                    label: acc.name,
+                  })),
+                ]}
+              />
+            </div>
           )}
-        >
-          <CalendarDays className="h-5 w-5 shrink-0 text-emerald-600" />
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs text-slate-500">
-              Periode transaksi
-            </span>
-            <span className="block truncate text-sm font-medium text-slate-800">
-              {dateLabel}
-            </span>
-          </span>
-          <ChevronDown
-            className={cn(
-              "h-4 w-4 shrink-0 text-slate-400 transition-transform",
-              showCalendar && "rotate-180"
-            )}
-          />
-        </button>
 
-        {hasFilters && (
+          {/* Periode Tanggal */}
           <button
             type="button"
-            onClick={clearFilters}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            onClick={() => setShowCalendar((open) => !open)}
+            aria-expanded={showCalendar}
+            className={cn(
+              "flex min-h-[58px] w-full items-center gap-3 rounded-2xl border bg-white px-3.5 text-left shadow-sm sm:w-auto sm:min-w-[200px] lg:w-auto",
+              showCalendar
+                ? "border-emerald-500 ring-2 ring-emerald-500/10"
+                : "border-slate-200 hover:border-slate-300"
+            )}
           >
-            <RotateCcw className="h-4 w-4" />
-            Reset
+            <CalendarDays className="h-5 w-5 shrink-0 text-emerald-600" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs text-slate-500">Periode</span>
+              <span className="block truncate text-sm font-medium text-slate-800">
+                {dateLabel}
+              </span>
+            </span>
+            <ChevronDown
+              className={cn(
+                "h-4 w-4 shrink-0 text-slate-400 transition-transform",
+                showCalendar && "rotate-180"
+              )}
+            />
           </button>
-        )}
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex min-h-[58px] shrink-0 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Reset
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Kalender rentang tanggal */}

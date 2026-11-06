@@ -93,8 +93,15 @@ export function AccountItem({
   const Icon = ICON_MAP[icon ?? "wallet"] ?? Wallet;
   const finalColor = color ?? "#3b82f6";
 
-  // Buka menu dengan posisi fixed berdasarkan tombol
+  function goToDetail() {
+    if (isPending || menuOpen || confirmDelete) return;
+    router.push(`/protected/accounts/${id}`);
+  }
+
   function openMenu(e: React.MouseEvent<HTMLButtonElement>) {
+    e.stopPropagation();
+    e.preventDefault();
+
     const rect = e.currentTarget.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
     const right = Math.max(8, viewportWidth - rect.right);
@@ -149,8 +156,17 @@ export function AccountItem({
   return (
     <>
       <div
+        role="button"
+        tabIndex={0}
+        onClick={goToDetail}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            goToDetail();
+          }
+        }}
         className={cn(
-          "flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between",
+          "flex cursor-pointer flex-col gap-3 rounded-lg py-4 transition hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between -mx-2 px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
           !is_active && "opacity-70"
         )}
       >
