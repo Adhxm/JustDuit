@@ -152,7 +152,7 @@ function SidebarFooter() {
       <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2">
         <p className="text-[10px] font-medium text-slate-500">Versi Aplikasi</p>
         <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-sm ring-1 ring-slate-200">
-          v0.1.0
+          v0.1.1
         </span>
       </div>
     </div>

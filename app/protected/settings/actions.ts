@@ -77,3 +77,45 @@ export async function updatePassword(formData: FormData) {
     return { error: err?.message ?? "Gagal memperbarui password." };
   }
 }
+export async function resetAllUserData(formData: FormData) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user || !user.email) return { error: "Sesi berakhir." };
+
+    // Verifikasi 1: ketik "RESET"
+    const confirmation = (formData.get("confirmation") as string)?.trim();
+    if (confirmation !== "RESET") {
+      return { error: 'Ketik "RESET" (huruf kapital) untuk konfirmasi.' };
+    }
+
+    // Verifikasi 2: password ulang
+    const password = formData.get("password") as string;
+    if (!password) return { error: "Password wajib diisi." };
+
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password,
+    });
+    if (authError) return { error: "Password salah. Reset dibatalkan." };
+
+    // Panggil RPC atomic
+    const { error: rpcError } = await supabase.rpc("reset_user_data", {
+      p_user_id: user.id,
+      p_seed_defaults: true,
+    });
+    if (rpcError) throw rpcError;
+
+    revalidatePath("/protected");
+    revalidatePath("/protected/settings");
+    revalidatePath("/protected/accounts");
+    revalidatePath("/protected/transactions");
+    revalidatePath("/protected/budgets");
+    revalidatePath("/protected/savings");
+    revalidatePath("/protected/auto-debits");
+
+    return { success: true, message: "Semua data berhasil direset ke default." };
+  } catch (err: any) {
+    return { error: err?.message ?? "Gagal reset data." };
+  }
+}

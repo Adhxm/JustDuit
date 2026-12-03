@@ -5,6 +5,8 @@ import { logout } from "@/app/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { PasswordForm } from "@/components/settings/password-form";
+import { RotateCcw } from "lucide-react";
+import { ResetDataForm } from "@/components/settings/reset-data-form";
 
 export const instant = false;
 
@@ -97,7 +99,17 @@ export default async function SettingsPage() {
               </li>
             </ul>
           </div>
-
+          {/* Card Reset — Zona Berbahaya */}
+          <div className="rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-2">
+              <RotateCcw className="h-5 w-5 text-amber-500" />
+              <h3 className="font-semibold text-slate-900">Zona Berbahaya</h3>
+            </div>
+            <p className="mb-5 text-sm text-slate-600">
+              Hapus semua data keuangan dan mulai dari awal. Profil Anda tetap dipertahankan.
+            </p>
+            <ResetDataForm />
+          </div>
           {/* Card Logout */}
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
